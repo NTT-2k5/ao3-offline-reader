@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AO3 Offline Reader</title>
+  <style>
+    /* Global Resets and Base Settings */
+    body {
+      font-family: "Lucida Grande", "Lucida Sans Unicode", Verdana, Helvetica, sans-serif, "GNU Unifont";
+      font-size: 100%;
+      line-height: 1.5;
+      color: #2a2a2a;
+      background-color: #eee;
+      margin: 0;
+      padding: 0;
+    }
+    
+    /* Links */
+    a, a:link {
+      color: #900;
+      text-decoration: none;
+      border-bottom: 1px solid;
+    }
+    a:visited {
+      color: #666;
+      border-bottom: 1px dashed;
+    }
+    a:hover, a:focus {
+      color: #a00;
+      background-color: #eee;
+      outline: none;
+    }
+
+    /* Headings */
+    h1, h2, h3, h4, h5, h6, .heading {
+      font-family: Georgia, serif;
+      font-weight: 400;
+      word-wrap: break-word;
+    }
+
+    h3 {
+      font-size: 1.286em;
+      line-height: 1;
+      margin: 0.5375em 0;
+    }
+
+    /* AI Studio / Initial View Styling */
+    #setup-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      width: 100vw;
+      background: #fff;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .upload-box {
+      border: 1px solid #ccc;
+      padding: 3em;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      background: #f9f9f9;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+    .upload-box h1 { margin-top: 0; color: #900; font-family: Georgia, serif; border-bottom: none; }
+    .upload-box p { line-height: 1.5; color: #444; }
+    .upload-btn {
+      display: inline-block;
+      margin-top: 1.5em;
+      padding: 0.75em 1.5em;
+      background: #900;
+      color: #fff;
+      font-family: Georgia, serif;
+      font-size: 1.2em;
+      cursor: pointer;
+      border: 1px solid #600;
+      border-radius: 3px;
+    }
+    .upload-btn:hover { background: #700; color: #fff; border-bottom: 1px solid transparent; }
+    #file-input { display: none; }
+    
+/* AO3 Top Header Fake */
+    #ao3-header {
+      display: none;
+      background: #900;
+      color: #fff;
+      padding: 0.3em 1em;
+      font-family: Georgia, serif;
+      font-size: 1.8em;
+      border-bottom: 2px solid #1115;
+      line-height: 1.2;
+    }
+    
+    #ao3-header span {
+      font-size: 0.5em;
+      font-family: "Lucida Grande", "Lucida Sans Unicode", Verdana, Helvetica, sans-serif;
+      vertical-align: middle;
+      opacity: 0.85;
+      margin-left: 10px;
+    }
+
+    @media screen and (max-width: 768px) {
+	  #ao3-header { font-size: 1.45em; }
+      #ao3-header span {
+	    font-size: 0.48em;
+        display: block;
+        margin-left: 0;
+        margin-top: 0.15em;
+      }
+    }
+
+    /* Replicated AO3 Reader View */
+    #reader-view {
+      display: none;
+    }
+
+    #main {
+      font-size: 0.875em; /* 14px */
+      margin: auto;
+      padding: 0.5em 2.5em 3.5em;
+      background: #fff;
+      box-sizing: border-box;
+      min-height: 100vh;
+      max-width: 100%;
+    }
+
+    #workskin {
+      font-size: 1.08em;
+      max-width: 72em;
+      margin: auto;
+    }
+
+    /* AO3 CSS Additions */
+    div.preface {
+      margin: 1.5em 3em;
+      padding: 0.643em 0.643em 0;
+      float: none;
+    }
+
+    .wrapper {
+      box-shadow: 1px 1px 5px #aaa;
+    }
+
+    dl.meta {
+      border: 1px solid #ccc;
+      clear: right;
+      padding: 1.286em 0.75em;
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    div.preface .title, div.preface .byline, div.preface .byline a {
+      border: 0;
+      text-align: center;
+    }
+
+    div.preface .title {
+      font-size: 2.143em;
+      line-height: 1.2;
+    }
+
+    div.preface .byline {
+      font-size: 1.286em;
+      font-family: Georgia, serif;
+    }
+
+    .preface h2.title {
+      display: block;
+      border-bottom: 0;
+      clear: right;
+    }
+
+    .preface h3, .meta h3, #afterword h3 {
+      background: transparent;
+      border-bottom: 1px solid;
+    }
+
+    .preface h3.heading {
+      border-bottom: none;
+    }
+
+    #chapters div.preface {
+      border-top: 1px solid;
+      border-bottom: none;
+    }
+
+    .heading {
+      display: block;
+      text-align: center;
+    }
+
+    div.preface blockquote {
+      border: 0;
+    }
+
+    blockquote.userstuff > :first-child {
+      margin-top: 0;
+    }
+
+    .userstuff {
+      word-wrap: break-word;
+      line-height: 1.5;
+      display: flow-root;
+    }
+
+    .userstuff img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    blockquote, pre, address {
+      font: 1em 'Lucida Grande', 'Lucida Sans Unicode', Verdana, Helvetica, sans-serif;
+      margin: 0.643em;
+    }
+    
+    /* Retained from old css for layout */
+    .preface .message {
+      text-align: center;
+    }
+    .preface h1.title {
+      text-align: center;
+      margin-bottom: 0.25em;
+    }
+
+    .meta {
+      margin: 1.5em 0;
+    }
+    
+    dl.tags {
+      margin: 0;
+    }
+    dl.meta dt {
+      min-width: 10.5em;
+      width: 25%;
+      float: left;
+      clear: left;
+      font-weight: bold;
+      text-align: right;
+      margin: 0;
+      color: #2a2a2a;
+    }
+    dl.meta dd {
+      width: 72.5%;
+      float: left;
+      margin: 0 0 0.5em 0;
+      padding-left: 1em;
+      box-sizing: border-box;
+    }
+    /* Quick clearfix for dl items */
+    dl.meta dt:after, dl.meta dd:after {
+      content: "";
+      display: table;
+      clear: both;
+    }
+
+    #chapters {
+      padding: 1em 0;
+    }
+
+    .userstuff p {
+      margin: 1.286em auto;
+      padding: 0;
+    }
+    .userstuff blockquote:not(.userstuff) {
+      border-left: 4px solid #eee;
+      margin-left: 1em;
+      padding-left: 1em;
+    }
+
+    #afterword {
+      margin: 3em 3em 1.5em;
+      padding: 0.643em;
+    }
+    #afterword .message { text-align: center; }
+
+    hr {
+      border: none;
+      border-bottom: 1px solid #ccc;
+      margin: 2em 0;
+    }
+    
+    .toc-heading { display: none; }
+
+    @media screen and (max-width: 768px) {
+      #main { padding: 0.5em 1em 3.5em; }
+      #workskin { font-size: 1em; }
+      div.preface { margin: 1em 2em; }
+      #afterword { margin: 1em 0; }
+      dl.meta dt, dl.meta dd {
+        float: none;
+        width: auto;
+        text-align: left;
+        padding: 0;
+        min-width: 0;
+      }
+      dl.meta dt { margin-top: 0.5em; }
+      dl.meta dd { margin-bottom: 0.5em; margin-left: 1em; }
+    }
+
+    @media screen and (max-width: 640px) {
+      div.preface { margin: 1em 1em; }
+      .upload-box { padding: 3em 1em; }
+    }
+	
+	/* Collapsible Tags Styling */
+    details.tags-collapse {
+      background: #fff;
+      margin: 1.5em 0;
+    }
+    
+    details.tags-collapse summary {
+      cursor: pointer;
+      padding: 1em;
+      font-weight: bold;
+      font-size: 1.1em;
+      background-color: #f9f9f9;
+      color: #900;
+      text-align: center;
+      font-family: Georgia, serif;
+      border: 1px solid #ccc;
+      list-style: none; /* Hides default arrow in some browsers */
+    }
+    
+    details.tags-collapse summary::-webkit-details-marker {
+      display: none; /* Hides default arrow in WebKit */
+    }
+    
+    details.tags-collapse summary:hover {
+      background-color: #eee;
+    }
+    
+    details.tags-collapse[open] summary {
+      border-bottom: none;
+    }
+    
+    details.tags-collapse dl.meta {
+      margin: 0; /* Override default margin so it sits flush */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Input View -->
+  <div id="setup-view">
+    <div class="upload-box">
+      <h1>AO3 Offline Reader</h1>
+      <p>Select a saved AO3 HTML file to read it with the original site formatting, colors, and layout applied.</p>
+      <label for="file-input" class="upload-btn">Open File</label>
+      <input type="file" id="file-input" accept=".html,.htm" />
+    </div>
+  </div>
+
+  <!-- Replicated Reader View -->
+  <div id="ao3-header">Archive of Our Own <span>Offline Reader</span></div>
+  <div id="reader-view">
+    <div id="main">
+      <div id="workskin">
+        <div id="content-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('file-input').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const htmlContent = evt.target.result;
+        
+        // Parse the content
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlContent, 'text/html');
+        
+        // --- HTML DOM Fixups to match requested CSS ---
+        
+        // The downloaded HTML has <div id="preface">. The CSS expects div.preface
+        const preface = doc.getElementById('preface');
+        if (preface) preface.classList.add('preface');
+        
+        // The title wrapped in <h1> needs class "title"
+        if (preface) {
+          const mainTitle = preface.querySelector('h1');
+          if (mainTitle) mainTitle.classList.add('title');
+        }
+        
+        // The downloaded HTML has <dl class="tags">. 
+        // The user wanted a wrapper with box-shadow and .meta on the dl.
+        const tagsDlList = doc.querySelectorAll('dl.tags');
+        tagsDlList.forEach(dl => {
+          dl.classList.add('meta');
+          
+          // Create the collapsible container
+          const details = doc.createElement('details');
+          details.className = 'tags-collapse';
+          
+          // Create the clickable header
+          const summary = doc.createElement('summary');
+          summary.textContent = "View Tags & Metadata";
+          
+          // Nest the elements
+          details.appendChild(summary);
+          dl.parentNode.insertBefore(details, dl);
+          details.appendChild(dl);
+
+          // Wrap everything in the shadow box wrapper
+          const wrapper = doc.createElement('div');
+          wrapper.className = 'wrapper';
+          details.parentNode.insertBefore(wrapper, details);
+          wrapper.appendChild(details);
+        });
+
+        // The "Summary", "Notes" and chapter equivalent which are wrapped inside <p> tags should be specially treated:
+        // By changing them to <h3> so they match .preface h3 CSS.
+        const workskin = doc.getElementById('workskin') || doc.body;
+        const paragraphs = workskin.querySelectorAll('p');
+        paragraphs.forEach(p => {
+          const text = p.textContent.trim();
+          if (['Summary', 'Notes', 'Chapter Summary', 'Chapter Notes', 'End Notes', 'Chapter End Notes'].includes(text)) {
+            const h3 = doc.createElement('h3');
+            h3.innerHTML = p.innerHTML;
+            if (p.className) h3.className = p.className;
+            p.parentNode.replaceChild(h3, p);
+          }
+        });
+
+        // Convert chapter indicators from h2 to h3
+        const headings = doc.querySelectorAll('h2.heading');
+        headings.forEach(h2 => {
+          const h3 = doc.createElement('h3');
+          h3.innerHTML = h2.innerHTML;
+          h3.className = h2.className;
+          h2.parentNode.replaceChild(h3, h2);
+        });
+
+        // The div wrapping chapter indicator should use preface class
+        const chapterGroups = doc.querySelectorAll('#chapters div.meta.group');
+        chapterGroups.forEach(div => {
+          div.classList.add('preface');
+        });
+        
+        // Extract standard exported content sections
+        const chapters = doc.getElementById('chapters');
+        const afterword = doc.getElementById('afterword');
+        
+        let targetHTML = '';
+        if (preface) targetHTML += preface.outerHTML;
+        if (chapters) targetHTML += chapters.outerHTML;
+        if (afterword) targetHTML += afterword.outerHTML;
+        
+        // Fallback if the standard structure is slightly different
+        if (!targetHTML) {
+          targetHTML = doc.body.innerHTML; 
+        }
+
+        // Apply content
+        document.getElementById('content-container').innerHTML = targetHTML;
+        
+        // Switch Layouts
+        document.getElementById('setup-view').style.display = 'none';
+        document.getElementById('ao3-header').style.display = 'block';
+        document.getElementById('reader-view').style.display = 'block';
+        document.body.style.backgroundColor = '#ddd'; // Match standard page outer background
+
+        window.scrollTo(0, 0);
+      };
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>
+
